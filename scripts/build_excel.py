@@ -370,6 +370,90 @@ bar.y_axis.delete = False
 bar.height, bar.width = 7.5, 14
 ws.add_chart(bar, "F4")
 
+# ===================================================================== 원자료 분석 결과
+RAW = ROOT / "results" / "raw_lipid_by_obesity_year.csv"
+if RAW.exists():
+    rb = pd.read_csv(RAW, encoding="utf-8-sig")
+    rj = pd.read_csv(ROOT / "results" / "raw_obesity_dyslipidemia_joint.csv", encoding="utf-8-sig")
+    ws = wb.create_sheet("원자료_비만군동반율")
+    title(ws, "원자료 직접 분석: 비만 여부별 이상지질혈증 유병률 (19세 이상, 2005년 추계인구 연령표준화, %)",
+          "자료: 국민건강영양조사 2016–2024 원자료(복합표본 가중) · 파란 글씨 = 분석 결과값, 검은 글씨 = 수식 · "
+          "정의: 8시간 이상 공복 시 LDL≥160(또는 약 복용)·TG≥200·HDL<40 중 1개 이상")
+    hd = ["연도", "비만군", "비만 아닌 군", "전체 성인", "비만÷비만아님(배)", "격차(%p)",
+          "남자 비만군", "여자 비만군", "비만+이상지질혈증 동시보유(조율)", "동시보유(표준화)"]
+    for j, h in enumerate(hd, 1):
+        put(ws, f"{L(j)}4", h, bold=True, fill=HEAD_FILL, align=Alignment(horizontal="center", vertical="center", wrap_text=True))
+    ws.row_dimensions[4].height = 44
+
+    def gv(y, grp, sex, ind="이상지질혈증", col="std"):
+        return float(rb[(rb.year == y) & (rb.group == grp) & (rb.sex == sex) & (rb.indicator == ind)][col].iloc[0])
+
+    yrs = sorted(rb.year.unique())
+    for i, y in enumerate(yrs):
+        r = 5 + i
+        put(ws, f"A{r}", int(y))
+        put(ws, f"B{r}", gv(y, "비만(BMI≥25)", "전체"), BLUE, fmt=NUM)
+        put(ws, f"C{r}", gv(y, "비만 아님(BMI<25)", "전체"), BLUE, fmt=NUM)
+        put(ws, f"D{r}", gv(y, "전체 성인", "전체"), BLUE, fmt=NUM)
+        put(ws, f"E{r}", f"=B{r}/C{r}", fmt="0.00")
+        put(ws, f"F{r}", f"=B{r}-C{r}", fmt=DIFF)
+        put(ws, f"G{r}", gv(y, "비만(BMI≥25)", "남자"), BLUE, fmt=NUM)
+        put(ws, f"H{r}", gv(y, "비만(BMI≥25)", "여자"), BLUE, fmt=NUM)
+        jr = rj[(rj.year == y) & (rj.sex == "전체")].iloc[0]
+        put(ws, f"I{r}", float(jr.crude), BLUE, fmt=NUM)
+        put(ws, f"J{r}", float(jr["std"]), BLUE, fmt=NUM)
+    e = 5 + len(yrs) - 1
+    put(ws, f"A{e+1}", "2016→2024", bold=True, fill=HEAD_FILL)
+    for cl in "BCDFGHIJ":
+        put(ws, f"{cl}{e+1}", f"={cl}{e}-{cl}5", fmt=DIFF)
+    put(ws, f"E{e+1}", f"=E{e}-E5", fmt="+0.00;-0.00")
+
+    q = e + 3
+    ws[f"A{q}"] = "지질이상 구성 비교 (연령표준화, %)"
+    ws[f"A{q}"].font = f(bold=True, size=11)
+    hd2 = ["지표", "비만군 2016", "비만군 2024", "비만군 변화", "비만아님 2016", "비만아님 2024", "2024 배수(비만÷비만아님)"]
+    for j, h in enumerate(hd2, 1):
+        put(ws, f"{L(j)}{q+1}", h, bold=True, fill=HEAD_FILL, align=Alignment(horizontal="center", vertical="center", wrap_text=True))
+    ws.row_dimensions[q + 1].height = 30
+    for k, ind in enumerate(["고LDL콜레스테롤혈증", "고중성지방혈증", "저HDL콜레스테롤혈증", "고콜레스테롤혈증"]):
+        r = q + 2 + k
+        put(ws, f"A{r}", ind, align=Alignment(horizontal="left"))
+        put(ws, f"B{r}", gv(2016, "비만(BMI≥25)", "전체", ind), BLUE, fmt=NUM)
+        put(ws, f"C{r}", gv(2024, "비만(BMI≥25)", "전체", ind), BLUE, fmt=NUM)
+        put(ws, f"D{r}", f"=C{r}-B{r}", fmt=DIFF)
+        put(ws, f"E{r}", gv(2016, "비만 아님(BMI<25)", "전체", ind), BLUE, fmt=NUM)
+        put(ws, f"F{r}", gv(2024, "비만 아님(BMI<25)", "전체", ind), BLUE, fmt=NUM)
+        put(ws, f"G{r}", f"=C{r}/F{r}", fmt='0.00"배"')
+    ws[f"A{q+7}"] = ("※ 질병관리청 공표값과 대조: 연령별 324칸 0.0%p, 표준화 총계 54칸 최대 0.1%p 차이. "
+                     "2022년 검사기관 변경 후 저HDL 급감은 검사 방식 영향 가능성. 원자료 재현: scripts/analyze_raw.py")
+    ws[f"A{q+7}"].font = f(GRAY, size=9)
+    widths(ws, [20, 11, 12, 11, 13, 11, 12, 12, 16, 13])
+
+    ch = ScatterChart()
+    ch.title = "이상지질혈증 동반율: 비만군 vs 비만 아닌 군"
+    ch.style = 2
+    ch.height, ch.width = 8, 16
+    ch.x_axis.title, ch.y_axis.title = "연도", "%"
+    ch.x_axis.scaling.min, ch.x_axis.scaling.max = 2015.5, 2024.5
+    ch.y_axis.scaling.min, ch.y_axis.scaling.max = 0, 70
+    ch.x_axis.majorUnit = 1
+    ch.x_axis.number_format = "0"
+    ch.x_axis.delete = False
+    ch.y_axis.delete = False
+    ch.roundedCorners = False
+    ch.legend.position = "b"
+    ch.legend.overlay = False
+    for col, nm, color in [(2, "비만군", "F47230"), (3, "비만 아닌 군", "257DE0")]:
+        sr = Series(Reference(ws, min_col=col, min_row=5, max_row=e), Reference(ws, min_col=1, min_row=5, max_row=e), title=nm)
+        sr.marker.symbol = "circle"
+        sr.marker.size = 5
+        sr.marker.graphicalProperties.solidFill = color
+        sr.marker.graphicalProperties.line.solidFill = color
+        sr.graphicalProperties.line.solidFill = color
+        sr.graphicalProperties.line.width = 22000
+        ch.series.append(sr)
+    ws.add_chart(ch, "L4")
+
 # ===================================================================== 출처·정의
 ws = wb.create_sheet("출처_정의")
 title(ws, "자료 출처와 지표 정의")
@@ -451,6 +535,7 @@ guide = [("연도별추이", "비만 1998–2025, 고콜 2016–2025 + 구간요
          ("동반추이_상관", "연도별 상관계수(CORREL), 변화량 상관"),
          ("지질이상_세부(학회)", "고LDL·고TG·저HDL 2007–2022 추이"),
          ("비만도별_동반율(학회)", "BMI·복부비만별 이상지질혈증 동반율, 배수"),
+         ("원자료_비만군동반율", "원자료 직접 분석: 비만군 vs 비만 아닌 군 이상지질혈증 2016–2024, 지질이상 구성"),
          ("출처_정의", "자료 출처 링크, 지표 정의, 색 구분")]
 for k, (a, b) in enumerate(guide):
     put(ws, f"A{r+1+k}", a, bold=True, align=Alignment(horizontal="left"))

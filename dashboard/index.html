@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성인 비만율·이상지질혈증 동반 추이 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f7fb; --ink:#182230; --muted:#667085; --line:#e5eaf1; --card:#ffffff;
+    --navy:#102a43; --blue:#257de0; --orange:#f47230; --aqua:#00b894; --yellow:#f2a600;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  header{background:linear-gradient(120deg,#102a43,#1e4e8c);color:#fff;padding:30px max(20px,calc((100% - 1180px)/2))}
+  header .eyebrow{font-size:13px;letter-spacing:.04em;opacity:.85}
+  header h1{margin:6px 0 4px;font-size:28px}
+  header p{margin:0 0 10px;opacity:.9}
+  header a{color:#dce9ff}
+  .wrap{max-width:1180px;margin:auto;padding:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .metric .label{font-size:13px;color:var(--muted)}
+  .metric .value{font-size:26px;font-weight:750;margin:2px 0}
+  .metric .sub{font-size:12px;color:var(--muted)}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .charts.one{grid-template-columns:1fr}
+  .chartbox{height:300px;position:relative}
+  .chartbox.tall{height:340px}
+  h2.section{margin:34px 0 6px;font-size:21px}
+  .lead{margin:0 0 10px;color:var(--muted);font-size:14px}
+  h3{margin:0 0 8px;font-size:16px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .tab{border:1px solid #dfe5ee;background:#fff;border-radius:20px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
+  .tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tab:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;max-height:520px}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+  td:first-child,th:first-child{text-align:left}
+  th{background:#edf2f8;position:sticky;top:0}
+  tr.prov td{background:#fff8e6}
+  .note{font-size:12px;color:var(--muted);margin:8px 0}
+  .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:#edf2f8;color:#344054;margin-left:6px;vertical-align:middle}
+  .finding{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .finding .card b{color:var(--navy)}
+  .dl a{margin-right:12px;font-size:13px}
+  footer{max-width:1180px;margin:30px auto 40px;padding:0 22px;font-size:12px;color:var(--muted)}
+  @media(max-width:860px){.metrics{grid-template-columns:repeat(2,1fr)}.charts,.finding{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">LJY_OBESITY · 국민건강영양조사(KNHANES)</div>
+  <h1>성인 비만율 변화와 이상지질혈증 동반 추이</h1>
+  <p>질병관리청 공표 통계(1998–2025) · 원자료 직접 분석(2016–2024) · 한국지질·동맥경화학회 팩트시트</p>
+  <a href="https://github.com/HSC-Class02/LJY_OBESITY">GitHub 저장소</a> ·
+  <a href="https://knhanes.kdca.go.kr">국민건강영양조사 누리집</a> ·
+  <a href="https://github.com/HSC-Class02/LJY_OBESITY/raw/main/excel/LJY_OBESITY_statistics.xlsx">엑셀 통합문서</a>
+</header>
+
+<main class="wrap">
+  <div id="status" class="card">데이터를 불러오는 중입니다.</div>
+
+  <h2 class="section">핵심 지표</h2>
+  <div class="metrics" id="metrics"></div>
+
+  <div class="finding">
+    <div class="card"><b>① 비만은 남자 중심으로 증가</b><br>남자 비만율은 1998년 대비 약 2배가 됐고, 여자는 25~28% 수준에 머물렀습니다. 2020년 코로나19 유행기에 한 단계 뛴 뒤 내려오지 않았습니다.</div>
+    <div class="card"><b>② 고콜레스테롤혈증은 더 가파르게</b><br>2016→2025년 +47%로 비만(+14%)보다 빠르게 늘었습니다. 특히 남자 40~50대와 여자 60세 이상에서 크게 늘었습니다.</div>
+    <div class="card"><b>③ 비만한 성인 둘 중 한 명은 이상지질혈증</b><br>원자료 분석 결과 비만군의 동반율은 50% 안팎을 유지했고, 비만 아닌 군과의 격차는 1.8배에서 2.1배로 커졌습니다.</div>
+  </div>
+
+  <!-- 1. 비만 -->
+  <h2 class="section">1. 비만 유병률 추이</h2>
+  <p class="lead">19세 이상, 체질량지수 25 kg/㎡ 이상, 2005년 추계인구 연령표준화 · 2025년(점선)은 잠정치</p>
+  <div class="charts one">
+    <div class="card"><h3>1998–2025 장기 추이</h3><div class="chartbox tall"><canvas id="chObLong" aria-label="비만 유병률 장기 추이 선그래프"></canvas></div></div>
+  </div>
+
+  <!-- 2. 비만 vs 고콜 -->
+  <h2 class="section">2. 비만과 고콜레스테롤혈증의 동반 상승 (2016–2025)</h2>
+  <p class="lead">고콜레스테롤혈증: 8시간 이상 공복 시 총콜레스테롤 ≥240 mg/dL 또는 콜레스테롤강하제 복용 · 두 그래프의 세로축 범위가 같습니다</p>
+  <div class="charts">
+    <div class="card"><h3>비만 유병률</h3><div class="chartbox"><canvas id="chOb10"></canvas></div></div>
+    <div class="card"><h3>고콜레스테롤혈증 유병률</h3><div class="chartbox"><canvas id="chHc10"></canvas></div></div>
+  </div>
+
+  <!-- 3. 성·연령 -->
+  <h2 class="section">3. 성·연령별 비교</h2>
+  <p class="lead">연령대별 값은 연령표준화하지 않은 조율 · 표본이 작아 해마다 출렁이므로 여러 해 흐름으로 보세요</p>
+  <div class="tabs" id="ageInd">
+    <button class="tab active" data-v="obesity">비만</button>
+    <button class="tab" data-v="hypercholesterolemia">고콜레스테롤혈증</button>
+  </div>
+  <div class="tabs" id="ageSex">
+    <button class="tab active" data-v="전체">전체</button>
+    <button class="tab" data-v="남자">남자</button>
+    <button class="tab" data-v="여자">여자</button>
+  </div>
+  <div class="charts one">
+    <div class="card"><h3 id="ageTitle">연령대별 유병률: 2016 vs 2025</h3><div class="chartbox"><canvas id="chAge"></canvas></div></div>
+  </div>
+
+  <!-- 4. 원자료 -->
+  <h2 class="section">4. 원자료 직접 분석: 비만군 안의 이상지질혈증 <span class="pill">2016–2024</span></h2>
+  <p class="lead">국민건강영양조사 기본DB 9개 연도(19세 이상 53,725명), 복합표본 가중 · 이상지질혈증 = 8시간 이상 공복 시 LDL ≥160(또는 약 복용)·TG ≥200·HDL &lt;40 mg/dL 중 1개 이상 · 음영 = 95% 신뢰구간 · 질병관리청 공표값과 대조 검증(최대 차이 0.1%p)</p>
+  <div class="tabs" id="rawSex">
+    <button class="tab active" data-v="전체">전체</button>
+    <button class="tab" data-v="남자">남자</button>
+    <button class="tab" data-v="여자">여자</button>
+  </div>
+  <div class="charts">
+    <div class="card"><h3>이상지질혈증 동반율: 비만군 vs 비만 아닌 군</h3><div class="chartbox"><canvas id="chRaw"></canvas></div></div>
+    <div class="card"><h3>2024년 지질이상 구성 비교</h3><div class="chartbox"><canvas id="chComp"></canvas></div></div>
+  </div>
+  <div class="tabs" id="compGrp">
+    <button class="tab active" data-v="비만(BMI≥25)">비만군 추이</button>
+    <button class="tab" data-v="비만 아님(BMI<25)">비만 아닌 군 추이</button>
+  </div>
+  <div class="charts">
+    <div class="card"><h3 id="compTitle">지질이상 구성 추이: 비만군</h3><div class="chartbox"><canvas id="chCompTrend"></canvas></div><p class="note">2022년 임상검사 분석기관 변경 후 저HDL이 크게 줄었습니다(검사 방식 영향 가능성).</p></div>
+    <div class="card"><h3>비만도 4단계별 이상지질혈증 (3년 통합, 조율)</h3><div class="chartbox"><canvas id="chBmi"></canvas></div></div>
+  </div>
+
+  <!-- 5. 학회 -->
+  <h2 class="section">5. 참고: 학회 분석 자료</h2>
+  <p class="lead">한국지질·동맥경화학회 팩트시트(국민건강영양조사 원자료 분석, 20세 이상) · 질병관리청 공식 통계와 정의·연령이 다릅니다</p>
+  <div class="charts">
+    <div class="card"><h3>지질이상 세부 유병률 2007–2022 (연령표준화)</h3><div class="chartbox"><canvas id="chLip"></canvas></div></div>
+    <div class="card"><h3>비만도별 이상지질혈증 동반율 (2016–2022 통합)</h3><div class="chartbox"><canvas id="chKsola"></canvas></div></div>
+  </div>
+
+  <!-- 6. 표 -->
+  <h2 class="section">6. 데이터 표</h2>
+  <div class="tabs" id="tblTab">
+    <button class="tab active" data-v="year">연도별 요약</button>
+    <button class="tab" data-v="raw">원자료: 비만군 동반율</button>
+    <button class="tab" data-v="age">성·연령 10년 변화</button>
+  </div>
+  <div class="table-wrap" id="table"></div>
+  <p class="note dl">CSV 내려받기:
+    <a href="./data/kdca_obesity_hyperchol_summary_wide.csv">연도별 요약</a>
+    <a href="./data/kdca_knhanes_prevalence_long.csv">공표 통계 전체(long)</a>
+    <a href="./data/raw_lipid_by_obesity_year.csv">원자료 분석 결과</a>
+    <a href="./data/ksola_lipid_abnormality_trend_2007_2022.csv">학회 지질 추이</a>
+  </p>
+  <p class="note">노란 행 = 2025년 잠정치. 고콜레스테롤혈증 정의에 '약 복용'이 포함되어 치료가 늘면 유병률도 오릅니다. 원자료는 저장소에 포함하지 않았습니다(질병관리청 누리집에서 직접 내려받기).</p>
+</main>
+
+<footer>
+  자료: 질병관리청 「2025년 국민건강영양조사」 결과(2026.9.30.), 「2024 국민건강통계」(e-나라지표), 국민건강영양조사 원자료 2016–2024,
+  한국지질·동맥경화학회 이상지질혈증 팩트시트 2022·2024 · 작성: 이재영(간호학과)
+</footer>
+
+<script>
+var COLOR = {blue:"#257de0", orange:"#f47230", aqua:"#00b894", yellow:"#f2a600", gray:"#98a2b3"};
+var SEXC = {"전체":COLOR.blue, "남자":COLOR.orange, "여자":COLOR.aqua};
+var GRPC = {"비만(BMI≥25)":COLOR.orange, "비만 아님(BMI<25)":COLOR.blue};
+var AGES = ["19-29","30-39","40-49","50-59","60-69","70+"];
+var FILES = {
+  wide:"kdca_obesity_hyperchol_summary_wide.csv",
+  long:"kdca_knhanes_prevalence_long.csv",
+  lip:"ksola_lipid_abnormality_trend_2007_2022.csv",
+  byob:"ksola_dyslipidemia_by_obesity.csv",
+  raw:"raw_lipid_by_obesity_year.csv",
+  joint:"raw_obesity_dyslipidemia_joint.csv",
+  bmi:"raw_dyslipidemia_by_bmi_category.csv"
+};
+var D = {}, charts = {}, state = {ageInd:"obesity", ageSex:"전체", rawSex:"전체", compGrp:"비만(BMI≥25)", tbl:"year"};
+
+Chart.defaults.font.family = 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+Chart.defaults.color = "#667085";
+Chart.defaults.borderColor = "#eef1f5";
+Chart.defaults.plugins.legend.position = "bottom";
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.tooltip.mode = "index";
+Chart.defaults.plugins.tooltip.intersect = false;
+Chart.defaults.interaction = {mode:"index", intersect:false};
+Chart.defaults.elements.line.borderWidth = 2;
+Chart.defaults.elements.point.radius = 3;
+Chart.defaults.elements.point.hoverRadius = 6;
+
+function el(id){return document.getElementById(id)}
+function num(x){if(x===undefined||x===null||x==="")return null;var n=Number(x);return isFinite(n)?n:null}
+function f1(x){var n=num(x);return n===null?"—":n.toFixed(1)}
+function csv(t){
+  var lines=t.replace(/^﻿/,"").trim().split(/\r?\n/);
+  function parse(s){var a=[],v="",q=false;for(var i=0;i<s.length;i++){var c=s[i];if(c==='"')q=!q;else if(c===","&&!q){a.push(v);v=""}else v+=c}a.push(v);return a}
+  var h=parse(lines[0]);
+  return lines.slice(1).map(function(s){var a=parse(s),o={};h.forEach(function(k,i){o[k]=a[i]===undefined?"":a[i]});return o});
+}
+function draw(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(el(id),cfg)}
+function pctAxis(min,max,title){return {min:min,max:max,title:{display:!!title,text:title||""},ticks:{callback:function(v){return v+"%"}}}}
+function yearAxis(min,max,step){return {type:"linear",min:min,max:max,ticks:{stepSize:step||1,callback:function(v){return String(v)}},grid:{display:false}}}
+function tipPct(ctx){return ctx.dataset.label+": "+f1(ctx.parsed.y)+"%"}
+var provDash = {borderDash:function(c){return c.p1.parsed.x===2025?[5,4]:undefined}};
+
+function wideSeries(col,from){
+  return D.wide.filter(function(r){return num(r[col])!==null&&Number(r.year)>=(from||0)})
+               .map(function(r){return {x:Number(r.year),y:num(r[col])}});
+}
+
+function renderMetrics(){
+  var w={}; D.wide.forEach(function(r){w[r.year]=r});
+  var raw=function(y,g,s,ind){var r=D.raw.find(function(r){return r.year==y&&r.group===g&&r.sex===s&&r.indicator===(ind||"이상지질혈증")});return r?num(r.std):null};
+  var j24=D.joint.find(function(r){return r.year=="2024"&&r.sex==="전체"});
+  var hc16=num(w["2016"].hyperchol_total), hc25=num(w["2025"].hyperchol_total);
+  var ob24=raw(2024,"비만(BMI≥25)","전체"), no24=raw(2024,"비만 아님(BMI<25)","전체");
+  var ob16=raw(2016,"비만(BMI≥25)","전체"), no16=raw(2016,"비만 아님(BMI<25)","전체");
+  var tgO=raw(2024,"비만(BMI≥25)","전체","고중성지방혈증"), tgN=raw(2024,"비만 아님(BMI<25)","전체","고중성지방혈증");
+  var m=[
+    ["비만 유병률 (2025, 잠정)", f1(w["2025"].obesity_total)+"%", "1998년 "+f1(w["1998"].obesity_total)+"% · 2024년 "+f1(w["2024"].obesity_total)+"%"],
+    ["남자 비만 유병률 (2025)", f1(w["2025"].obesity_men)+"%", "1998년 "+f1(w["1998"].obesity_men)+"% → 약 "+(num(w["2024"].obesity_men)/num(w["1998"].obesity_men)).toFixed(1)+"배(2024)"],
+    ["여자 비만 유병률 (2025)", f1(w["2025"].obesity_women)+"%", "1998년 "+f1(w["1998"].obesity_women)+"% · 25~28% 수준 유지"],
+    ["고콜레스테롤혈증 (2025)", f1(hc25)+"%", "2016년 "+f1(hc16)+"% → 상대 +"+((hc25-hc16)/hc16*100).toFixed(0)+"%"],
+    ["비만군 이상지질혈증 (2024)", f1(ob24)+"%", "원자료 분석 · 2016년 "+f1(ob16)+"%"],
+    ["비만군 ÷ 비만 아닌 군", (ob24/no24).toFixed(2)+"배", "2016년 "+(ob16/no16).toFixed(2)+"배 → 격차 확대"],
+    ["비만+이상지질혈증 동시 보유", f1(j24.crude)+"%", "전체 성인 중 (2024, 조율) · 5명 중 1명"],
+    ["고중성지방혈증: 비만군 vs 아닌 군", f1(tgO)+"% vs "+f1(tgN)+"%", "2024년 · "+(tgO/tgN).toFixed(1)+"배 차이"]
+  ];
+  el("metrics").innerHTML=m.map(function(x){return '<div class="card metric"><div class="label">'+x[0]+'</div><div class="value">'+x[1]+'</div><div class="sub">'+x[2]+'</div></div>'}).join("");
+}
+
+function renderObesity(){
+  var ds=[["남자","obesity_men"],["전체","obesity_total"],["여자","obesity_women"]].map(function(s){
+    return {label:s[0],data:wideSeries(s[1]),borderColor:SEXC[s[0]],backgroundColor:SEXC[s[0]],segment:provDash};
+  });
+  draw("chObLong",{type:"line",data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+    scales:{x:yearAxis(1997,2026,3),y:pctAxis(15,55,"유병률")},plugins:{tooltip:{callbacks:{label:tipPct,title:function(i){return i[0].parsed.x+(i[0].parsed.x===2025?"년 (잠정)":"년")}}}}}});
+  function ten(id,cols){
+    var ds=[["남자",cols[1]],["전체",cols[0]],["여자",cols[2]]].map(function(s){
+      return {label:s[0],data:wideSeries(s[1],2016),borderColor:SEXC[s[0]],backgroundColor:SEXC[s[0]],segment:provDash};
+    });
+    draw(id,{type:"line",data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:yearAxis(2015.5,2025.5,1),y:pctAxis(0,55)},plugins:{tooltip:{callbacks:{label:tipPct}}}}});
+  }
+  ten("chOb10",["obesity_total","obesity_men","obesity_women"]);
+  ten("chHc10",["hyperchol_total","hyperchol_men","hyperchol_women"]);
+}
+
+function renderAge(){
+  var ind=state.ageInd, sex=state.ageSex;
+  var get=function(y){return AGES.map(function(a){var r=D.long.find(function(r){return r.indicator===ind&&r.year==y&&r.sex===sex&&r.age_group===a});return r?num(r.prevalence_pct):null})};
+  el("ageTitle").textContent=(ind==="obesity"?"비만":"고콜레스테롤혈증")+" 연령대별 유병률 ("+sex+"): 2016 vs 2025";
+  draw("chAge",{type:"bar",data:{labels:AGES.map(function(a){return a==="70+"?"70세+":a+"세"}),datasets:[
+      {label:"2016",data:get(2016),backgroundColor:"#9dc8f7",borderRadius:4,maxBarThickness:34},
+      {label:"2025 (잠정)",data:get(2025),backgroundColor:COLOR.blue,borderRadius:4,maxBarThickness:34}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:pctAxis(0,ind==="obesity"?70:65),x:{grid:{display:false}}},
+      plugins:{tooltip:{callbacks:{label:tipPct,afterBody:function(items){if(items.length<2)return"";var d=items[1].parsed.y-items[0].parsed.y;return "10년 변화: "+(d>=0?"+":"")+d.toFixed(1)+"%p"}}}}}});
+}
+
+function rawRows(ind,grp,sex){return D.raw.filter(function(r){return r.indicator===ind&&r.group===grp&&r.sex===sex}).sort(function(a,b){return a.year-b.year})}
+
+function renderRaw(){
+  var ds=[];
+  ["비만(BMI≥25)","비만 아님(BMI<25)"].forEach(function(g){
+    var rs=rawRows("이상지질혈증",g,state.rawSex);
+    var c=GRPC[g];
+    ds.push({label:g+" 상한",data:rs.map(function(r){return {x:+r.year,y:num(r.std)+1.96*num(r.std_se)}}),borderWidth:0,pointRadius:0,pointHoverRadius:0,fill:false,ci:true});
+    ds.push({label:g+" 하한",data:rs.map(function(r){return {x:+r.year,y:num(r.std)-1.96*num(r.std_se)}}),borderWidth:0,pointRadius:0,pointHoverRadius:0,backgroundColor:c+"22",fill:"-1",ci:true});
+    ds.push({label:g,data:rs.map(function(r){return {x:+r.year,y:num(r.std),se:num(r.std_se)}}),borderColor:c,backgroundColor:c});
+  });
+  draw("chRaw",{type:"line",data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+    scales:{x:yearAxis(2015.5,2024.5,1),y:pctAxis(0,80,"연령표준화 %")},
+    plugins:{legend:{labels:{filter:function(i,d){return !d.datasets[i.datasetIndex].ci}}},
+      tooltip:{filter:function(i){return !i.dataset.ci},callbacks:{label:function(ctx){var se=ctx.raw.se;return ctx.dataset.label+": "+f1(ctx.parsed.y)+"% (95% CI "+f1(ctx.parsed.y-1.96*se)+"–"+f1(ctx.parsed.y+1.96*se)+")"}}}}}});
+}
+
+function renderComp(){
+  var inds=["고중성지방혈증","저HDL콜레스테롤혈증","고LDL콜레스테롤혈증","고콜레스테롤혈증"];
+  var v=function(ind,g){var r=D.raw.find(function(r){return r.year=="2024"&&r.indicator===ind&&r.group===g&&r.sex==="전체"});return r?num(r.std):null};
+  draw("chComp",{type:"bar",data:{labels:["고중성지방(TG≥200)","저HDL(<40)","고LDL(≥160·약)","고콜레스테롤(KDCA)"],datasets:[
+      {label:"비만(BMI≥25)",data:inds.map(function(i){return v(i,"비만(BMI≥25)")}),backgroundColor:COLOR.orange,borderRadius:4,maxBarThickness:36},
+      {label:"비만 아님(BMI<25)",data:inds.map(function(i){return v(i,"비만 아님(BMI<25)")}),backgroundColor:COLOR.blue,borderRadius:4,maxBarThickness:36}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:pctAxis(0,35,"연령표준화 %"),x:{grid:{display:false}}},
+      plugins:{tooltip:{callbacks:{label:tipPct,afterBody:function(items){if(items.length<2)return"";return "배수: "+(items[0].parsed.y/items[1].parsed.y).toFixed(1)+"배"}}}}}});
+}
+
+function renderCompTrend(){
+  var comps=[["고LDL콜레스테롤혈증",COLOR.blue],["고중성지방혈증",COLOR.orange],["저HDL콜레스테롤혈증",COLOR.aqua]];
+  el("compTitle").textContent="지질이상 구성 추이: "+(state.compGrp.indexOf("아님")>-1?"비만 아닌 군":"비만군");
+  var ds=comps.map(function(c){return {label:c[0],data:rawRows(c[0],state.compGrp,"전체").map(function(r){return {x:+r.year,y:num(r.std)}}),borderColor:c[1],backgroundColor:c[1]}});
+  draw("chCompTrend",{type:"line",data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+    scales:{x:yearAxis(2015.5,2024.5,1),y:pctAxis(0,35,"연령표준화 %")},plugins:{tooltip:{callbacks:{label:tipPct}}}}});
+}
+
+function renderBmi(){
+  var cats=["저체중(<18.5)","정상(18.5-22.9)","비만전단계(23-24.9)","비만(≥25)"];
+  var pers=[["2016-2018","#9dc8f7"],["2019-2021","#519ced"],["2022-2024","#1757ac"]];
+  var ds=pers.map(function(p){return {label:p[0],backgroundColor:p[1],borderRadius:4,maxBarThickness:30,
+    data:cats.map(function(c){var r=D.bmi.find(function(r){return r.period===p[0]&&r.bmi_category===c});return r?num(r.crude):null})}});
+  draw("chBmi",{type:"bar",data:{labels:["저체중\n<18.5","정상\n18.5–22.9","비만전단계\n23–24.9","비만\n≥25"].map(function(s){return s.split("\n")}),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:pctAxis(0,70,"조율 %"),x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:tipPct}}}}});
+}
+
+function renderKsola(){
+  var cols=[["dyslipidemia_1","이상지질혈증①",COLOR.blue],["high_LDL","고LDL",COLOR.orange],["hypertriglyceridemia","고중성지방",COLOR.aqua],["low_HDL_1","저HDL(<40)",COLOR.yellow]];
+  draw("chLip",{type:"line",data:{datasets:cols.map(function(c){return {label:c[1],borderColor:c[2],backgroundColor:c[2],data:D.lip.map(function(r){return {x:+r.year,y:num(r[c[0]])}})}})},
+    options:{responsive:true,maintainAspectRatio:false,scales:{x:yearAxis(2006.5,2022.5,2),y:pctAxis(0,45)},plugins:{tooltip:{callbacks:{label:tipPct}}}}});
+  var rows=D.byob.filter(function(r){return r.edition==="DFS2024"});
+  draw("chKsola",{type:"bar",data:{labels:rows.map(function(r){return r.group.replace(/\(.*\)/,"")}),datasets:[{label:"이상지질혈증 동반율",
+      data:rows.map(function(r){return num(r.dyslipidemia_prevalence_pct)}),
+      backgroundColor:rows.map(function(r){return r.group_type==="BMI"?COLOR.blue:COLOR.orange}),borderRadius:4,maxBarThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:pctAxis(0,70),x:{grid:{display:false}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return f1(c.parsed.y)+"% · "+rows[c.dataIndex].group}}}}}});
+}
+
+function renderTable(){
+  var h="";
+  if(state.tbl==="year"){
+    h="<table><thead><tr><th>연도</th><th>비만 전체</th><th>비만 남자</th><th>비만 여자</th><th>고콜 전체</th><th>고콜 남자</th><th>고콜 여자</th></tr></thead><tbody>";
+    D.wide.forEach(function(r){h+='<tr'+(r.provisional==="Y"?' class="prov"':'')+'><td>'+r.year+(r.provisional==="Y"?" (잠정)":"")+"</td>"+
+      ["obesity_total","obesity_men","obesity_women","hyperchol_total","hyperchol_men","hyperchol_women"].map(function(k){return "<td>"+f1(r[k])+"</td>"}).join("")+"</tr>"});
+  } else if(state.tbl==="raw"){
+    h="<table><thead><tr><th>연도</th><th>비만군</th><th>비만 아닌 군</th><th>전체 성인</th><th>배수</th><th>남자 비만군</th><th>여자 비만군</th><th>동시 보유(조율)</th></tr></thead><tbody>";
+    for(var y=2016;y<=2024;y++){
+      var g=function(grp,sex){var r=D.raw.find(function(r){return r.year==y&&r.group===grp&&r.sex===sex&&r.indicator==="이상지질혈증"});return r?num(r.std):null};
+      var j=D.joint.find(function(r){return r.year==y&&r.sex==="전체"});
+      var o=g("비만(BMI≥25)","전체"), n=g("비만 아님(BMI<25)","전체");
+      h+="<tr><td>"+y+"</td><td>"+f1(o)+"</td><td>"+f1(n)+"</td><td>"+f1(g("전체 성인","전체"))+"</td><td>"+(o/n).toFixed(2)+"</td><td>"+f1(g("비만(BMI≥25)","남자"))+"</td><td>"+f1(g("비만(BMI≥25)","여자"))+"</td><td>"+f1(j&&j.crude)+"</td></tr>";
+    }
+  } else {
+    h="<table><thead><tr><th>성별·연령</th><th>비만 2016</th><th>비만 2025</th><th>변화(%p)</th><th>고콜 2016</th><th>고콜 2025</th><th>변화(%p)</th></tr></thead><tbody>";
+    ["전체","남자","여자"].forEach(function(s){AGES.forEach(function(a){
+      var v=function(ind,y){var r=D.long.find(function(r){return r.indicator===ind&&r.year==y&&r.sex===s&&r.age_group===a});return r?num(r.prevalence_pct):null};
+      var o1=v("obesity",2016),o2=v("obesity",2025),c1=v("hypercholesterolemia",2016),c2=v("hypercholesterolemia",2025);
+      var sg=function(d){return (d>=0?"+":"")+d.toFixed(1)};
+      h+="<tr><td>"+s+" "+(a==="70+"?"70세+":a)+"</td><td>"+f1(o1)+"</td><td>"+f1(o2)+"</td><td>"+sg(o2-o1)+"</td><td>"+f1(c1)+"</td><td>"+f1(c2)+"</td><td>"+sg(c2-c1)+"</td></tr>";
+    })});
+  }
+  el("table").innerHTML=h+"</tbody></table>";
+}
+
+function bindTabs(id,key,fn){
+  document.querySelectorAll("#"+id+" .tab").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll("#"+id+" .tab").forEach(function(x){x.classList.toggle("active",x===b)});
+      state[key]=b.dataset.v; fn();
+    });
+  });
+}
+
+Promise.all(Object.keys(FILES).map(function(k){
+  return fetch("./data/"+FILES[k]).then(function(r){if(!r.ok)throw Error(FILES[k]);return r.text()}).then(function(t){D[k]=csv(t)});
+})).then(function(){
+  el("status").innerHTML="<strong>데이터 로드 완료</strong> · 공표 통계 "+D.long.length+"행 · 원자료 분석 "+D.raw.length+"행 · 기준일 2026-11-30";
+  renderMetrics(); renderObesity(); renderAge(); renderRaw(); renderComp(); renderCompTrend(); renderBmi(); renderKsola(); renderTable();
+  bindTabs("ageInd","ageInd",renderAge); bindTabs("ageSex","ageSex",renderAge);
+  bindTabs("rawSex","rawSex",renderRaw); bindTabs("compGrp","compGrp",renderCompTrend);
+  bindTabs("tblTab","tbl",renderTable);
+}).catch(function(e){
+  el("status").innerHTML="<strong>데이터 파일을 불러오지 못했습니다.</strong> ("+e.message+") dashboard/data 폴더의 CSV를 확인하세요.";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+name: Deploy Dashboard
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "dashboard/**"
+      - "data/**"
+      - "results/**"
+      - ".github/workflows/deploy-dashboard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy latest CSV into dashboard
+        run: |
+          mkdir -p dashboard/data
+          cp data/kdca_obesity_hyperchol_summary_wide.csv data/kdca_knhanes_prevalence_long.csv \
+             data/ksola_lipid_abnormality_trend_2007_2022.csv data/ksola_dyslipidemia_by_obesity.csv \
+             results/raw_lipid_by_obesity_year.csv results/raw_obesity_dyslipidemia_joint.csv \
+             results/raw_dyslipidemia_by_bmi_category.csv dashboard/data/
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+# 국민건강영양조사 원자료는 올리지 않음
+*.sas7bdat
+*.sav
+raw/

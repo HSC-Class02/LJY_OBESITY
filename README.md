@@ -99,10 +99,28 @@ results/
   dyslipidemia_obesity_ratio.csv   # 비만군/정상군 동반율 배수
   lipid_component_change_2007_2022.csv
 figures/                           # 그림 1~4 (PNG)
+excel/
+  LJY_OBESITY_statistics.xlsx      # 위 자료·분석을 한 파일로 정리한 엑셀 통합문서 (아래 설명)
 scripts/
   build_dataset.py   # 공표값 전사 + 공표표 증감 열과 대조 검증 → data/*.csv
   analyze.py         # 분석 → results/*.csv, figures/*.png
+  build_excel.py     # data/*.csv → excel/LJY_OBESITY_statistics.xlsx
 ```
+
+**엑셀 통합문서(`excel/LJY_OBESITY_statistics.xlsx`) 시트 구성**
+
+| 시트 | 내용 |
+|---|---|
+| 요약 | 핵심 수치 12개, 시트 안내, 해석 시 주의 |
+| 연도별추이 | 비만 1998–2025, 고콜레스테롤혈증 2016–2025, 구간 요약(변화량·기울기), 코로나19 전·중·후 평균, 엑셀 차트 2개 |
+| 비만_성연령 / 고콜_성연령 | 성·연령별 2016–2025 표, 10년·전년 대비 변화 |
+| 10년변화_비교 | 성·연령별 비만 vs 고콜레스테롤혈증 변화, 둘 다 +5%p 이상이면 ● |
+| 동반추이_상관 | 연도별 상관계수(CORREL), 전년 대비 변화량 상관 |
+| 지질이상_세부(학회) | 고LDL·고중성지방·저HDL 2007–2022 추이 |
+| 비만도별_동반율(학회) | BMI·복부비만별 이상지질혈증 동반율, 비만/정상 배수, 차트 |
+| 출처_정의 | 출처 링크, 지표 정의, 색 구분 |
+
+공표값은 파란 글씨, 계산은 모두 엑셀 수식(검은 글씨, 다른 시트 참조는 초록 글씨)입니다. 2025년 확정치가 나오면 파란 숫자만 고치면 변화량·평균·상관계수가 자동으로 다시 계산됩니다.
 
 **`kdca_knhanes_prevalence_long.csv` 열 설명**: `indicator`(obesity / hypercholesterolemia / hypertriglyceridemia), `year`, `sex`(전체/남자/여자), `age_group`(19+ 또는 연령대), `prevalence_pct`, `estimate_type`(age_standardized / crude=조율), `provisional`(Y=잠정치), `cv_flag`(* = 변동계수 25~50%, 해석 주의), `source_id`
 
@@ -112,6 +130,7 @@ scripts/
 pip install -r requirements.txt
 python scripts/build_dataset.py   # 전사값 검증 후 data/ 생성
 python scripts/analyze.py         # results/, figures/ 생성
+python scripts/build_excel.py     # excel/ 통합문서 생성
 ```
 
 `build_dataset.py`는 옮겨 적은 값으로 계산한 '전년 대비 / 10년 전 대비 증감'이 공표표의 증감 열과 일치하는지 검사합니다(비만 21개, 고콜레스테롤혈증 21개 항목 모두 일치).

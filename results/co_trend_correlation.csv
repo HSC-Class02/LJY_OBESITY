@@ -1,0 +1,4 @@
+﻿sex,years,n,pearson_r_level,pearson_r_first_difference
+전체,2016-2025,10,0.87,0.24
+남자,2016-2025,10,0.9,0.66
+여자,2016-2025,10,0.35,-0.8

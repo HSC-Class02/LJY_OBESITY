@@ -1,0 +1,10 @@
+﻿indicator,sex,from,to,value_from,value_to,change_pp,change_relative_pct,ols_slope_pp_per_year,n_years
+obesity,전체,1998,2024,26.0,38.1,12.1,46.5,0.42,21
+obesity,전체,2016,2025,34.8,39.5,4.7,13.5,0.56,10
+obesity,남자,1998,2024,25.1,48.8,23.7,94.4,0.8,21
+obesity,남자,2016,2025,42.2,49.1,6.9,16.4,0.86,10
+obesity,여자,1998,2024,26.2,26.2,0.0,0.0,-0.01,21
+obesity,여자,2016,2025,26.4,28.7,2.3,8.7,0.23,10
+hypercholesterolemia,전체,2016,2025,16.7,24.5,7.8,46.7,0.84,10
+hypercholesterolemia,남자,2016,2025,16.5,26.1,9.6,58.2,0.91,10
+hypercholesterolemia,여자,2016,2025,16.5,22.4,5.9,35.8,0.74,10
